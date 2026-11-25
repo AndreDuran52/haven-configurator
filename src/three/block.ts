@@ -19,7 +19,7 @@ export interface Edges {
   corner: number;
   /** How far each half's ends sit in from its fullest point (0 or absent = flat faces). */
   puff?: number;
-  /** Height of the stitched seam (with `puff`). */
+  /** Height of the stitched seam (with `puff`); without it the whole face is one swell (the table base). */
   seamAt?: number;
   /** How much more the seam pulls in. */
   pinch?: number;
@@ -50,7 +50,9 @@ const smooth = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 export function wallSetIn(z: number, z0: number, z1: number, e: Edges): number {
   const puff = e.puff ?? 0;
   if (!puff) return 0;
-  const seam = e.seamAt ?? (z0 + z1) / 2;
+  // No seam: one swell over the whole height, no pinch (Andre, 2026-11-25).
+  if (e.seamAt === undefined) return puff * (1 - Math.sin(Math.PI * Math.min(1, Math.max(0, (z - z0) / (z1 - z0)))));
+  const seam = e.seamAt;
   const [a, b] = z <= seam ? [z0, seam] : [seam, z1];
   const u = Math.min(1, Math.max(0, (z - a) / (b - a)));
   const k = Math.max(0, 1 - Math.abs(z - seam) / PINCH_SPREAD);
@@ -112,7 +114,8 @@ export function blockRings(poly: Pt[], z0: number, z1: number, e: Edges, upper?:
   // The wall: flat faces need no rings between the edges; a puffed one is sampled
   // through each half, closer together at the seam and at each half's fullest.
   const zs = new Set<number>();
-  if (e.puff) {
+  if (e.puff && e.seamAt === undefined) for (let i = 1; i < 16; i++) zs.add(z0 + ((z1 - z0) * i) / 16);
+  else if (e.puff) {
     for (const [a, b] of [[z0, seam], [seam, z1]] as const) for (let i = 1; i < 10; i++) zs.add(a + ((b - a) * i) / 10);
     zs.add(seam);
     for (const dz of [0.05, 0.12, 0.22, 0.35, PINCH_SPREAD, 0.7]) zs.add(seam - dz).add(seam + dz);

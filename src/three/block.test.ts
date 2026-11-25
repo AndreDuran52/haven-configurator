@@ -58,6 +58,16 @@ describe('the upholstered block (Andre, 2026-11-20)', () => {
     for (const p of wall.pts.filter((q) => q[0] < 0.75 && q[1] < 0.75)) expect(Math.hypot(p[0] - 0.75, p[1] - 0.75)).toBeCloseTo(0.75, 9);
   });
 
+  it('without a seam the puff is one swell over the whole height, no pinch (the table base, Andre 2026-11-25)', () => {
+    const e: Edges = { top: 0.125, corner: 0.75, bottom: 0.5, puff: 0.1 };
+    expect(wallSetIn(8.5, 1, 16, e)).toBeCloseTo(0, 9);
+    expect(wallSetIn(1, 1, 16, e)).toBeCloseTo(0.1, 9);
+    expect(wallSetIn(16, 1, 16, e)).toBeCloseTo(0.1, 9);
+    for (let z = 1; z <= 16; z += 0.25) expect(wallSetIn(z, 1, 16, e)).toBeLessThanOrEqual(0.1 + 1e-9);
+    const rings = blockRings(rect, 1, 16, e);
+    expect(faceIn(ringAt(rings, 8.5).pts)).toBeLessThan(0.01);
+  });
+
   it('flat faces without puff: every wall ring is the footprint', () => {
     const rings = blockRings(rect, 1, 16, { top: 0.125, corner: 0.75, bottom: 0.5 });
     for (const r of rings.filter((q) => q.z >= 1.5 && q.z <= 16 - 0.125)) expect(faceIn(r.pts)).toBeCloseTo(0, 9);

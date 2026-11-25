@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addLoose, buildHaven, setArmWidth, standardL, standardU, type BuildResult, type Pt } from '@/engine';
-import { buildParts, LEG_INSET, UPHOLSTERY, WOOD_EASE } from './parts';
+import { blockRings } from './block';
+import { buildParts, LEG_INSET, TABLE_PUFF, UPHOLSTERY, WOOD_EASE } from './parts';
 
 const built = buildHaven(standardU({ table: 32 }));
 const kindOf = (b: BuildResult, id: string) => b.pieces.find((q) => q.id === id)?.kind;
@@ -21,18 +22,28 @@ function edgeDistance(poly: Pt[], [x, y]: Pt): number {
 describe('table style (Andre, 2026-09-26/27): the top flush with the seat', () => {
   const tableParts = (style: 'standard' | 'allWood') => buildParts(built, style).prisms.filter((p) => kindOf(built, p.pieceId) === 'table');
 
-  it('standard (Andre, 2026-11-20): one plain fabric block 1–16, no seam, and a 2″ square wood top 16–18, ⅛″ inside it on every side', () => {
+  it('standard: one fabric block 1–16, no seam, with the seat’s soft corners and a subtle swell (Andre, 2026-11-25), and a 2″ wood top 16–18, ⅛″ inside it on every side', () => {
     const parts = tableParts('standard');
     expect(parts.map((p) => p.key.split(':').pop())).toEqual(['base', 'top']);
     const [base, top] = parts;
     expect(base).toMatchObject({ mat: 'body', z0: 1, z1: 16 });
-    expect(base!.edges.puff ?? 0).toBe(0);
+    expect(base!.edges).toEqual({ top: WOOD_EASE, corner: UPHOLSTERY.corner, bottom: UPHOLSTERY.bottom, puff: TABLE_PUFF });
     expect(base!.upper).toBeUndefined();
-    expect(top).toMatchObject({ mat: 'wood', z0: 16, z1: 18, edges: { top: WOOD_EASE, bottom: WOOD_EASE, corner: WOOD_EASE } });
-    // The corners line up (the base takes the wood's small corner) and the wood never sticks out.
-    expect(base!.edges.corner).toBe(WOOD_EASE);
+    // The wood's corners concentric with the fabric's: an even ⅛″ reveal all round.
+    expect(top).toMatchObject({ mat: 'wood', z0: 16, z1: 18, edges: { top: WOOD_EASE, bottom: WOOD_EASE, corner: UPHOLSTERY.corner - WOOD_EASE } });
     expect(bbox(base!.poly)).toEqual([60, 0, 92, 44]);
     expect(bbox(top!.poly)).toEqual([60.125, 0.125, 91.875, 43.875]);
+  });
+
+  it('the wood never sticks out past the fabric, at its faces or its corners (Andre, 2026-11-20/25)', () => {
+    expect(TABLE_PUFF).toBeLessThan(WOOD_EASE);
+    const [base, top] = tableParts('standard');
+    const baseRings = blockRings(base!.poly, base!.z0, base!.z1, base!.edges);
+    // The fabric's outline just under its top edge (the widest the wood can be compared with), and the wood's widest outline.
+    const under = baseRings.filter((r) => r.z < base!.z1 - WOOD_EASE - 1e-6).at(-1)!.pts;
+    const woodRings = blockRings(top!.poly, top!.z0, top!.z1, top!.edges);
+    const wood = woodRings.find((r) => r.z === top!.z0 + WOOD_EASE)!.pts;
+    for (const p of wood) expect(edgeDistance(under, p), `${p}`).toBeGreaterThan(0);
   });
 
   it('all wood: one solid wood block, 1–18, the same eased square edges', () => {
