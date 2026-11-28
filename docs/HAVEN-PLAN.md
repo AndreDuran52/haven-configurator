@@ -673,36 +673,36 @@ Dimetric 45/30 was evaluated and **not shipped**: it looks almost identical to I
 5. **Tone mapping.** NeutralToneMapping; ACES turns white bouclé grey and yellow.
 6. **Left out:** shadow maps (the default shadow frustum is 10″ wide in inch units, and PCFSoft was removed in three r186), SSAO, post-processing, HDRI background.
 
-### 7.4 Procedural geometry (`three/parts.ts`, `three/prism.ts`)
+### 7.4 Procedural geometry (`three/parts.ts`, `three/block.ts`)
 
-**Part heights.** Every part is `roundedPrism(poly, z0, z1, r)`. Run-local coordinates (s along the run, t depth from the back edge) map to plan coordinates as:
+**Part heights.** Every part is `upholsteredBlock(poly, z0, z1, edges)` (`three/block.ts`; it replaced `roundedPrism` on 2026-11-20). Run-local coordinates (s along the run, t depth from the back edge) map to plan coordinates as:
 - back run: (s, t)
 - left leg: (t, s)
 - right leg: (W − t, s)
 
 | Piece | Parts (footprint · height range in inches) |
 |---|---|
-| Armless / one-arm | back frame t 0..10 · 1–27 · tight seat t 10..D: base 1–10 and a flat band 10–18 (0.25″ seam gaps between pieces; the two bevels meet in the seam at the 10″ deck) · loose back cushions on the seat (engine `backCushions`, soft geometry, below) · arm (one-arm, last 14″) t 0..D · 1–23 |
-| Table | full footprint; top flush with the seat at 18 (Q9, 2026-09-27): **standard** = fabric base 1–10 + band 10–16 (the seat's seam) + 2″ wood top 16–18, or **all wood** 1–18; walnut or dark wood; back and cushions stop at the table (3D-01) |
-| Wedge | §8 polygon (mirrored for back-right). Two 8″ frames along the outside edges · 1–27. Tight seat (B,B)(C,B)(C,D)(D,C)(B,C): base 1–10 + band 10–18. One loose back cushion along each outside edge |
+| Armless / one-arm | back frame t 0..8 · 1–27 · tight seat t 8..D: **one upholstered block 1–18, stitched at 9½** (edges: top 1″, vertical corners ¾″, bottom ½″; each half puffs 0.2″, the stitching pinches 0.25″ more; Andre 2026-11-20); above the stitching it is set in ⅛″ at each end, the seam between neighbours · loose back cushions on the seat (engine `backCushions`, soft geometry, below) · arm (one-arm, last 14″) t 0..D · 1–23 |
+| Table | full footprint; top flush with the seat at 18 (Q9, 2026-09-27): **standard** = one plain fabric base 1–16 (no seam; the seat's ¾″ corners and ½″ bottom, a ⅛″ top edge under the wood, one 0.1″ swell; 2026-11-25) + a 2″ wood top 16–18 set ⅛″ inside it on every side (corners ⅝″, concentric; edges eased ⅛″), or **all wood** 1–18 (edges eased ⅛″); walnut `#7b5b45` or dark wood `#3b2a20`, both matte (roughness 0.9, faint grain); back and cushions stop at the table (3D-01) |
+| Wedge | §8 polygon (mirrored for back-right). Two 8″ frames along the outside edges · 1–27. Tight seat (B,B)(C,B)(C,D)(D,C)(B,C): one block 1–18 stitched at 9½, as the seat. One loose back cushion along each outside edge |
 | Legs | 1.5″ dia × 1″, 5″ in from every outside edge of the piece (barely visible, Andre 2026-09-27), instanced |
-| Ottoman | rounded prism w × d on 1″ legs, top at `ottomanHeight` 18, fabric |
-| Coffee table | slab w × d, top at `coffeeTableHeight` 16, `tableFinish` |
+| Ottoman | one plain block w × d on 1″ legs (the seat's edges, no seam), top at `ottomanHeight` 18, fabric |
+| Coffee table | slab w × d, edges eased ⅛″ (as the insert table's top), top at `coffeeTableHeight` 16, `tableFinish` |
 | Gap (Blank) | flat hatched floor decal, 0.1″ thick, same hatch as the plan, with its "unfilled 68″" label drawn into the decal texture (H3; an HTML label was the alternative); included in bounds and fit |
 | Pillows (H5, H5b, H5c; 2026-11-18) | down-feather "karate chop" squares (20 × 20 × 6″ standing 10° off upright, Andre's Blender model `src/three/models/pillow-square.glb`, refitted into the anchor's box by `three/models.ts`; matte grey-taupe `#8c8279` and off-white `#ebe6de`, a thin light outline) and procedural ball pillows: two squares and one ball at every corner and arm end (engine `pillowAnchors`) |
 
 Loose pieces are hidden in the Front/Side presets and in the vector elevation by default (a centred coffee table would hide the back run), with a "show loose pieces" toggle.
 
-**`roundedPrism` construction.**
-- `ExtrudeGeometry` with depth h − 2r, `bevelSize` r, `bevelThickness` r, **`bevelOffset` −r**, 4–5 bevel segments (3 shows facets at 20 px/in).
-- Then `rotateX(+π/2)`, translate, and `toCreasedNormals(π/5)`.
-- The side walls sit exactly on the polygon, so the Top silhouette equals the SVG plan.
+**`upholsteredBlock` construction (2026-11-20, replacing `roundedPrism`).**
+- The footprint, its vertical corners rounded to `corner`, lofted through rings from z0 to z1; the top and bottom edges rounded to `top` and `bottom`, all **inside** the footprint, so the Top silhouette equals the SVG plan (IoU 0.9996–0.9997: only the ¾″ corners trim it).
+- `puff`: with `seamAt`, each half swells out to the footprint at its middle and sits `puff` in at its ends, and the stitching pulls in `pinch` more over ½″ (the seat); without `seamAt`, one swell over the whole height (the table base). Arms, frames, the ottoman and wood are flat.
+- UVs in inches (bouclé and grain to scale), then `toCreasedNormals(π/5)`. The numbers live in `UPHOLSTERY`, `TABLE_PUFF` and `WOOD_EASE` in `three/parts.ts`.
 - **No two parts may share a face.** Coplanar body and frame faces z-fought as a visible band in the elevations.
-- **Tight seat (H5b, Andre 2026-09-27; replaces the H3 crowned cushion):** the real Haven's seat is one upholstered block with a seam, not a separate cushion: a base prism to the 10″ deck and a flat band to 18″, whose bevels meet in a groove that reads as the seam. `cushionCrown` / `cushionEdge` stay in `HavenDims` only so old links decode. *(2026-11-11: the seam is at 9½″, the exact middle of the 1″–18″ seat; Q78.)*
+- **Tight seat (H5b, Andre 2026-09-27; replaces the H3 crowned cushion):** the real Haven's seat is one upholstered block with a seam, not a separate cushion. Until 2026-11-20 it was two stacked prisms whose bevels met in a groove; that read as two cushions, so it is now one `upholsteredBlock` with a stitched pinch. `cushionCrown` / `cushionEdge` stay in `HavenDims` only so old links decode. *(2026-11-11: the seam is at 9½″, the exact middle of the 1″–18″ seat; Q78.)*
 
 **Soft parts (H5b, `engine/softBox.ts`, `engine/cushions.ts`, `engine/pillows.ts`, `three/softGeometry.ts`).**
 - The engine places loose back cushions and pillows as **oriented boxes** (centre, facing, lean, w × h × t): pure data, also used by the ortho fit.
-- Loose back cushions: 8″ deep at the bottom, sunk 1″ into the seat, the bottom-back edge on the frame's face, leaning back 4° ± 1° (a deterministic jitter keyed by run and position, so a shared link looks the same). The box height is solved so the soft top peaks at `backHeight + 4` = 31″.
+- Loose back cushions: 8″ deep, resting on the seat (2026-11-20: the front bottom edge ¼″ in, `BACK_CUSHION_SINK`, the underside flat on the seat, the rolled edge showing; 1″ in before), leaning back about 15° ± 1° onto the frame's top edge (`cushionLean`; a deterministic jitter keyed by run and position, so a shared link looks the same). The box height is solved so the soft top peaks at `backHeight + 4` = 31″; the belly front stays 18″ from the back. Throw pillows rest ½″ into the seat, balls ¼″.
 - `looseCushion` fills its box: bulged front and back panels, a half-round boxing, a piping line, a taper toward the top, and a top that sags between its ends. `chopPillow` is a down pillow with the karate chop (a V in the top centre, ears up). `ballPillow` has six gores. Every soft geometry stays inside its box (vitest).
 - **No clipping:** each pillow starts inside what it leans on and slides forward until it just clears (separating-axis test with a 0.25″ gap, bisection). Squares clear the back cushions and each other; balls clear both. A pillow that would leave the seat is dropped, so shallow seats get fewer.
 
@@ -1143,7 +1143,7 @@ Two profiles:
 - **Answers:** frame 27″, back cushions to 31″, arms 23″, seat 18″; back cushions 8″ deep; seat depth shown to the back cushions (26″ at 44″ D), warning only where it fired before (under 16).
 - **As built:**
   - Engine data only, **no codec change**: `DEFAULT_DIMS` backFrame 10, tableHeight 18, cushionEdge 8; `BACK_CUSHION` {depth 8, rise 4} and the cushion shape are constants, not `HavenDims`, so `DIM_KEYS` and every golden link are untouched. `seatDepth` = D − B − 8; `seatDepthShort` under 16 (§5.4).
-  - Parts (§7.4): 8″ frame 1–27 (10″ until 2026-11-18), tight seat (base 1–10 + flat band 10–18, seam at the deck), arms 1–23, standard table 1–10 / 10–16 / 2″ wood 16–18 or all wood 1–18, legs 5″ in.
+  - Parts (§7.4): 8″ frame 1–27 (10″ until 2026-11-18), tight seat (base 1–10 + flat band 10–18, seam at the deck), arms 1–23, standard table 1–10 / 10–16 / 2″ wood 16–18 or all wood 1–18, legs 5″ in. *(Model fix, 2026-11-20/25: the seat and the table base are each one upholstered block; see §7.4.)*
   - Soft parts (§7.4): loose back cushions from `engine/cushions.ts` (one per ~36″ of seat, two per wedge), karate-chop squares and balls from `engine/pillows.ts`, placed without clipping.
   - 3D ticks: 1 / 18 / 23 / 27 / 31, a tick dropped when it would sit under 12 px from the previous one (phones).
   - The 3D budget check now follows ThreeView's static imports (three.js sits in a chunk shared with the export scene since H6): 261 kB gzip of 300.
