@@ -66,6 +66,7 @@ Each milestone: `git fetch`, branch from `origin/main` (`h0b-scaffold`, `h1-engi
 - [x] UX Phase 3c: keep my work (shape conversion in place, the seats stay; Mirror sides switch; even seats stay even; end table in the arm's place; a table in a seat's middle when both halves are 23″+; table ± from the middle in Pieces and the table menu; 2026-11-09)
 - [x] UX Phase 5 (reduced): Hide panel (options A | B | C dropped, Andre 2026-11-11)
 - [x] The side drawing and the person (Side = a cut-through drawing with measurements, stitch line at 9½″; person 5'9″ with a Height field, Without | With the extra back pillow, View menu in 3D; PDF side view without the person; 2026-11-11. Rounds 3–4, 2026-11-18: 8″ back frame, cushions taking 10″, Andre's Blender pillows standing 10° with a ball at every corner and arm end, Upright on the pillow, the 24″ standard table)
+- [x] Model fix (one upholstered seat block stitched at 9½″; a plain table base with the seat's soft corners under a matte walnut top ⅛″ inside it; back cushions and pillows resting on the seat; 2026-11-20/25)
 - [ ] The look (link v7: pillow colours and counts, Seats: Stitch line | No line, fabric list, logo; waits on Andre)
 - [ ] UX Phase 4: hover, selection outline + size pill, "Both corners"
 - [ ] UX Phase 6: picture tray, one-taps (Table at the end, Add a seat; "Table in the middle" came early, 2026-11-09)
